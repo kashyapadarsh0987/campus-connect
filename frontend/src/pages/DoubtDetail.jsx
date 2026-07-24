@@ -71,16 +71,20 @@ function DoubtDetail() {
 
       <h3 style={{ marginTop: '30px' }}>Post an Answer</h3>
       {error && <p style={{ color: 'red' }}>{error}</p>}
-      <form onSubmit={handleAnswerSubmit}>
-        <textarea
-          value={newAnswer}
-          onChange={(e) => setNewAnswer(e.target.value)}
-          placeholder="Write your answer..."
-          required
-          style={{ width: '100%', minHeight: '80px', padding: '10px', marginBottom: '10px' }}
-        />
-        <button type="submit" style={{ padding: '8px 16px' }}>Submit Answer</button>
-      </form>
+      {localStorage.getItem('token') ? (
+        <form onSubmit={handleAnswerSubmit}>
+          <textarea
+            value={newAnswer}
+            onChange={(e) => setNewAnswer(e.target.value)}
+            placeholder="Write your answer..."
+            required
+            style={{ width: '100%', minHeight: '80px', padding: '10px', marginBottom: '10px' }}
+          />
+          <button type="submit" style={{ padding: '8px 16px' }}>Submit Answer</button>
+        </form>
+      ) : (
+        <p>Please <a href="/login">login</a> to post an answer.</p>
+      )}
     </div>
   );
 }

@@ -56,33 +56,37 @@ function Notes() {
     <div style={{ maxWidth: '700px', margin: '30px auto', padding: '20px' }}>
       <h2>Upload a Note</h2>
       {error && <p style={{ color: 'red' }}>{error}</p>}
-      <form onSubmit={handleUpload} style={{ marginBottom: '30px' }}>
-        <input
-          type="text"
-          placeholder="Title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          required
-          style={{ display: 'block', width: '100%', marginBottom: '10px', padding: '8px' }}
-        />
-        <input
-          type="text"
-          placeholder="Subject"
-          value={subject}
-          onChange={(e) => setSubject(e.target.value)}
-          required
-          style={{ display: 'block', width: '100%', marginBottom: '10px', padding: '8px' }}
-        />
-        <input
-          type="file"
-          onChange={(e) => setFile(e.target.files[0])}
-          required
-          style={{ display: 'block', marginBottom: '10px' }}
-        />
-        <button type="submit" disabled={uploading} style={{ padding: '8px 16px' }}>
-          {uploading ? 'Uploading...' : 'Upload Note'}
-        </button>
-      </form>
+      {localStorage.getItem('token') ? (
+        <form onSubmit={handleUpload} style={{ marginBottom: '30px' }}>
+          <input
+            type="text"
+            placeholder="Title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+            style={{ display: 'block', width: '100%', marginBottom: '10px', padding: '8px' }}
+          />
+          <input
+            type="text"
+            placeholder="Subject"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            required
+            style={{ display: 'block', width: '100%', marginBottom: '10px', padding: '8px' }}
+          />
+          <input
+            type="file"
+            onChange={(e) => setFile(e.target.files[0])}
+            required
+            style={{ display: 'block', marginBottom: '10px' }}
+          />
+          <button type="submit" disabled={uploading} style={{ padding: '8px 16px' }}>
+            {uploading ? 'Uploading...' : 'Upload Note'}
+          </button>
+        </form>
+      ) : (
+        <p style={{ marginBottom: '30px' }}>Please <a href="/login">login</a> to upload a note.</p>
+      )}
 
       <h2>All Notes</h2>
       {notes.length === 0 ? (
