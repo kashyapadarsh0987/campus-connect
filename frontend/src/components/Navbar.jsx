@@ -12,38 +12,42 @@ function Navbar() {
   };
 
   return (
-    <nav style={{
-      display: 'flex',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      padding: '15px 30px',
-      backgroundColor: '#1f2937',
-      color: 'white'
-    }}>
-      <Link to="/" style={{ color: 'white', textDecoration: 'none', fontSize: '20px', fontWeight: 'bold' }}>
+    <nav className="flex justify-between items-center px-8 py-4 bg-gray-900 text-white shadow-md">
+      <Link to="/" className="text-xl font-bold text-white hover:text-blue-400 transition">
         Campus Connect
       </Link>
 
-      <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-        <Link to="/doubts" style={{ color: 'white', textDecoration: 'none' }}>Doubts</Link>
-        <Link to="/notes" style={{ color: 'white', textDecoration: 'none' }}>Notes</Link>
+      <div className="flex items-center gap-6">
+        <Link to="/doubts" className="hover:text-blue-400 transition">Doubts</Link>
+        <Link to="/notes" className="hover:text-blue-400 transition">Notes</Link>
 
         {token ? (
           <>
-            <span>Hi, {user?.name}</span>
+            <span className="text-gray-300">Hi, {user?.name}</span>
             <button
               onClick={handleLogout}
-              style={{ padding: '6px 12px', cursor: 'pointer' }}
+              className="bg-red-500 hover:bg-red-600 px-4 py-1.5 rounded-md text-sm font-medium transition"
             >
               Logout
             </button>
           </>
-        ) : (
+      ) : (
           <>
-            <Link to="/login" style={{ color: 'white', textDecoration: 'none' }}>Login</Link>
-            <Link to="/register" style={{ color: 'white', textDecoration: 'none' }}>Register</Link>
+            <Link
+              to="/login"
+              className="border border-gray-500 hover:border-blue-400 hover:text-blue-400 px-4 py-1.5 rounded-md text-sm font-medium transition"
+            >
+              Login
+            </Link>
+            <Link
+              to="/register"
+              className="bg-blue-500 hover:bg-blue-600 px-4 py-1.5 rounded-md text-sm font-medium transition"
+            >
+              Register
+            </Link>
           </>
-        )}
+        )}  
+      
       </div>
     </nav>
   );

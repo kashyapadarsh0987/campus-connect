@@ -7,9 +7,15 @@ import DoubtDetail from './pages/DoubtDetail';
 import Notes from './pages/Notes';
 
 function Home() {
-  return <h1 style={{ textAlign: 'center', marginTop: '50px' }}>Welcome to Campus Connect</h1>;
+  return (
+    <div className="flex flex-col items-center justify-center min-h-[80vh] text-center px-4">
+      <h1 className="text-4xl font-bold text-gray-800 mb-4">Welcome to Campus Connect</h1>
+      <p className="text-gray-600 max-w-md">
+        Ask doubts, share notes, and help fellow students — all in one place.
+      </p>
+    </div>
+  );
 }
-
 function App() {
   return (
     <BrowserRouter>

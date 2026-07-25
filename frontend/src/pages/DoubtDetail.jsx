@@ -37,40 +37,47 @@ function DoubtDetail() {
     }
   };
 
-  if (!doubt) return <p style={{ textAlign: 'center', marginTop: '50px' }}>Loading...</p>;
+  if (!doubt) {
+    return <p className="text-center text-gray-500 mt-16">Loading...</p>;
+  }
 
   return (
-    <div style={{ maxWidth: '700px', margin: '30px auto', padding: '20px' }}>
-      <h2>{doubt.title}</h2>
-      <p>{doubt.description}</p>
-      <div style={{ fontSize: '14px', color: '#888', marginBottom: '20px' }}>
-        Subject: {doubt.subject} | Posted by: {doubt.postedBy?.name}
+    <div className="max-w-3xl mx-auto px-4 py-10">
+      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm mb-8">
+        <h2 className="text-2xl font-bold text-gray-800 mb-3">{doubt.title}</h2>
+        <p className="text-gray-700 mb-4">{doubt.description}</p>
+        <div className="flex items-center gap-3 text-xs text-gray-500">
+          <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded-full font-medium">
+            {doubt.subject}
+          </span>
+          <span>Posted by {doubt.postedBy?.name}</span>
+        </div>
       </div>
 
-      <h3>Answers ({answers.length})</h3>
+      <h3 className="text-lg font-semibold text-gray-800 mb-4">
+        Answers ({answers.length})
+      </h3>
+
       {answers.length === 0 ? (
-        <p>No answers yet. Be the first to help!</p>
+        <p className="text-gray-500 mb-8">No answers yet. Be the first to help!</p>
       ) : (
-        answers.map((ans) => (
-          <div
-            key={ans._id}
-            style={{
-              border: '1px solid #ddd',
-              borderRadius: '8px',
-              padding: '12px',
-              marginBottom: '10px'
-            }}
-          >
-            <p>{ans.content}</p>
-            <div style={{ fontSize: '13px', color: '#888' }}>
-              — {ans.answeredBy?.name}
+        <div className="space-y-3 mb-8">
+          {answers.map((ans) => (
+            <div
+              key={ans._id}
+              className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm"
+            >
+              <p className="text-gray-700 mb-2">{ans.content}</p>
+              <div className="text-xs text-gray-500">— {ans.answeredBy?.name}</div>
             </div>
-          </div>
-        ))
+          ))}
+        </div>
       )}
 
-      <h3 style={{ marginTop: '30px' }}>Post an Answer</h3>
-      {error && <p style={{ color: 'red' }}>{error}</p>}
+      <h3 className="text-lg font-semibold text-gray-800 mb-3">Post an Answer</h3>
+      {error && (
+        <p className="bg-red-50 text-red-600 text-sm p-3 rounded-md mb-3">{error}</p>
+      )}
       {localStorage.getItem('token') ? (
         <form onSubmit={handleAnswerSubmit}>
           <textarea
@@ -78,12 +85,19 @@ function DoubtDetail() {
             onChange={(e) => setNewAnswer(e.target.value)}
             placeholder="Write your answer..."
             required
-            style={{ width: '100%', minHeight: '80px', padding: '10px', marginBottom: '10px' }}
+            className="w-full min-h-[100px] px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 mb-3"
           />
-          <button type="submit" style={{ padding: '8px 16px' }}>Submit Answer</button>
+          <button
+            type="submit"
+            className="bg-blue-500 hover:bg-blue-600 text-white font-medium px-5 py-2.5 rounded-md transition"
+          >
+            Submit Answer
+          </button>
         </form>
       ) : (
-        <p>Please <a href="/login">login</a> to post an answer.</p>
+        <p className="text-gray-600">
+          Please <a href="/login" className="text-blue-500 hover:underline">login</a> to post an answer.
+        </p>
       )}
     </div>
   );
