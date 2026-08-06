@@ -19,6 +19,7 @@ function Navbar() {
 
       <div className="flex items-center gap-6">
         <Link to="/doubts" className="hover:text-blue-400 transition">Doubts</Link>
+        <Link to="/post-doubt" className="hover:text-blue-400 transition">Ask Doubt</Link>
         <Link to="/notes" className="hover:text-blue-400 transition">Notes</Link>
 
         {token ? (
@@ -31,7 +32,7 @@ function Navbar() {
               Logout
             </button>
           </>
-      ) : (
+        ) : (
           <>
             <Link
               to="/login"
@@ -46,8 +47,7 @@ function Navbar() {
               Register
             </Link>
           </>
-        )}  
-      
+        )}
       </div>
     </nav>
   );

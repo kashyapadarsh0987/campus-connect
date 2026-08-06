@@ -28,7 +28,6 @@ router.post('/:doubtId', verifyToken, async (req, res) => {
     const { content } = req.body;
     const { doubtId } = req.params;
 
-    // Check if doubt exists
     const doubt = await Doubt.findById(doubtId);
     if (!doubt) {
       return res.status(404).json({ message: 'Doubt not found' });
@@ -42,7 +41,6 @@ router.post('/:doubtId', verifyToken, async (req, res) => {
 
     await newAnswer.save();
 
-    // Increment answersCount on the doubt
     doubt.answersCount += 1;
     await doubt.save();
 
@@ -59,6 +57,33 @@ router.get('/:doubtId', async (req, res) => {
       .populate('answeredBy', 'name email')
       .sort({ createdAt: -1 });
     res.json(answers);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+// DELETE - Delete an answer (only owner or admin)
+router.delete('/:id', verifyToken, async (req, res) => {
+  try {
+    const answer = await Answer.findById(req.params.id);
+    if (!answer) {
+      return res.status(404).json({ message: 'Answer not found' });
+    }
+
+    if (answer.answeredBy.toString() !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Not authorized to delete this answer' });
+    }
+
+    await Answer.findByIdAndDelete(req.params.id);
+
+    // Decrement the doubt's answersCount
+    const doubt = await Doubt.findById(answer.doubt);
+    if (doubt && doubt.answersCount > 0) {
+      doubt.answersCount -= 1;
+      await doubt.save();
+    }
+
+    res.json({ message: 'Answer deleted successfully' });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }

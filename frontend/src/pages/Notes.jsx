@@ -9,6 +9,8 @@ function Notes() {
   const [error, setError] = useState('');
   const [uploading, setUploading] = useState(false);
 
+  const currentUser = JSON.parse(localStorage.getItem('user') || 'null');
+
   const fetchNotes = async () => {
     try {
       const res = await API.get('/notes');
@@ -49,6 +51,16 @@ function Notes() {
       setError(err.response?.data?.message || 'Upload failed');
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleDelete = async (noteId) => {
+    if (!window.confirm('Are you sure you want to delete this note?')) return;
+    try {
+      await API.delete(`/notes/${noteId}`);
+      fetchNotes();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to delete note');
     }
   };
 
@@ -108,13 +120,24 @@ function Notes() {
               key={note._id}
               className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm"
             >
-              <h3 className="text-lg font-semibold text-gray-800 mb-1">{note.title}</h3>
-              <span className="inline-block bg-blue-50 text-blue-600 px-2 py-1 rounded-full text-xs font-medium mb-3">
-                {note.subject}
-              </span>
+              <div className="flex justify-between items-start">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-800 mb-1">{note.title}</h3>
+                  <span className="inline-block bg-blue-50 text-blue-600 px-2 py-1 rounded-full text-xs font-medium mb-3">
+                    {note.subject}
+                  </span>
+                </div>
+                {currentUser && (currentUser.id === note.uploadedBy?._id || currentUser.role === 'admin') && (
+                  <button
+                    onClick={() => handleDelete(note._id)}
+                    className="text-red-500 hover:text-red-700 text-sm font-medium"
+                  >
+                    Delete
+                  </button>
+                )}
+              </div>
               <div>
                 <a
-                
                   href={note.fileUrl}
                   target="_blank"
                   rel="noopener noreferrer"

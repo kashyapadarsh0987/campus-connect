@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import API from '../api/axios';
 
 function DoubtDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [doubt, setDoubt] = useState(null);
   const [answers, setAnswers] = useState([]);
   const [newAnswer, setNewAnswer] = useState('');
   const [error, setError] = useState('');
+
+  const currentUser = JSON.parse(localStorage.getItem('user') || 'null');
 
   const fetchData = async () => {
     try {
@@ -37,6 +40,26 @@ function DoubtDetail() {
     }
   };
 
+  const handleDeleteDoubt = async () => {
+    if (!window.confirm('Are you sure you want to delete this doubt?')) return;
+    try {
+      await API.delete(`/doubts/${id}`);
+      navigate('/doubts');
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to delete doubt');
+    }
+  };
+
+  const handleDeleteAnswer = async (answerId) => {
+    if (!window.confirm('Are you sure you want to delete this answer?')) return;
+    try {
+      await API.delete(`/answers/${answerId}`);
+      fetchData();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to delete answer');
+    }
+  };
+
   if (!doubt) {
     return <p className="text-center text-gray-500 mt-16">Loading...</p>;
   }
@@ -44,7 +67,17 @@ function DoubtDetail() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
       <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm mb-8">
-        <h2 className="text-2xl font-bold text-gray-800 mb-3">{doubt.title}</h2>
+        <div className="flex justify-between items-start mb-3">
+          <h2 className="text-2xl font-bold text-gray-800">{doubt.title}</h2>
+          {currentUser && (currentUser.id === doubt.postedBy?._id || currentUser.role === 'admin') && (
+            <button
+              onClick={handleDeleteDoubt}
+              className="text-red-500 hover:text-red-700 text-sm font-medium"
+            >
+              Delete
+            </button>
+          )}
+        </div>
         <p className="text-gray-700 mb-4">{doubt.description}</p>
         <div className="flex items-center gap-3 text-xs text-gray-500">
           <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded-full font-medium">
@@ -67,7 +100,17 @@ function DoubtDetail() {
               key={ans._id}
               className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm"
             >
-              <p className="text-gray-700 mb-2">{ans.content}</p>
+              <div className="flex justify-between items-start">
+                <p className="text-gray-700 mb-2">{ans.content}</p>
+                {currentUser && (currentUser.id === ans.answeredBy?._id || currentUser.role === 'admin') && (
+                  <button
+                    onClick={() => handleDeleteAnswer(ans._id)}
+                    className="text-red-500 hover:text-red-700 text-xs font-medium ml-3 whitespace-nowrap"
+                  >
+                    Delete
+                  </button>
+                )}
+              </div>
               <div className="text-xs text-gray-500">— {ans.answeredBy?.name}</div>
             </div>
           ))}

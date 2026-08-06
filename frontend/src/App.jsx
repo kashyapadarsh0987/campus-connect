@@ -4,6 +4,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Doubts from './pages/Doubts';
 import DoubtDetail from './pages/DoubtDetail';
+import PostDoubt from './pages/PostDoubt';
 import Notes from './pages/Notes';
 
 function Home() {
@@ -16,6 +17,7 @@ function Home() {
     </div>
   );
 }
+
 function App() {
   return (
     <BrowserRouter>
@@ -26,6 +28,7 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/doubts" element={<Doubts />} />
         <Route path="/doubts/:id" element={<DoubtDetail />} />
+        <Route path="/post-doubt" element={<PostDoubt />} />
         <Route path="/notes" element={<Notes />} />
       </Routes>
     </BrowserRouter>

@@ -63,4 +63,24 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+// DELETE - Delete a doubt (only owner or admin)
+router.delete('/:id', verifyToken, async (req, res) => {
+  try {
+    const doubt = await Doubt.findById(req.params.id);
+    if (!doubt) {
+      return res.status(404).json({ message: 'Doubt not found' });
+    }
+
+    if (doubt.postedBy.toString() !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Not authorized to delete this doubt' });
+    }
+
+    await Doubt.findByIdAndDelete(req.params.id);
+    res.json({ message: 'Doubt deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
 module.exports = router;
+      

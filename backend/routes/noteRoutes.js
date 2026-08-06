@@ -57,4 +57,24 @@ router.get('/', async (req, res) => {
   }
 });
 
+// DELETE - Delete a note (only owner or admin)
+router.delete('/:id', verifyToken, async (req, res) => {
+  try {
+    const note = await Note.findById(req.params.id);
+    if (!note) {
+      return res.status(404).json({ message: 'Note not found' });
+    }
+
+    // Check if the logged-in user is the owner OR an admin
+    if (note.uploadedBy.toString() !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Not authorized to delete this note' });
+    }
+
+    await Note.findByIdAndDelete(req.params.id);
+    res.json({ message: 'Note deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
 module.exports = router;
