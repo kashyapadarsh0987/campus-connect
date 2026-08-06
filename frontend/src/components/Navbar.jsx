@@ -24,7 +24,14 @@ function Navbar() {
 
         {token ? (
           <>
-            <span className="text-gray-300">Hi, {user?.name}</span>
+            <span className="text-gray-300 flex items-center gap-2">
+              Hi, {user?.name}
+              {user?.role === 'admin' && (
+                <span className="bg-yellow-500 text-gray-900 text-xs font-bold px-2 py-0.5 rounded-full">
+                  ADMIN
+                </span>
+              )}
+            </span>
             <button
               onClick={handleLogout}
               className="bg-red-500 hover:bg-red-600 px-4 py-1.5 rounded-md text-sm font-medium transition"
