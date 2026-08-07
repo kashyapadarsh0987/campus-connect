@@ -1,6 +1,7 @@
 const express = require('express');
 const Doubt = require('../models/doubt');
 const jwt = require('jsonwebtoken');
+const { suggestSubject } = require('../config/gemini');
 
 const router = express.Router();
 
@@ -26,10 +27,17 @@ router.post('/', verifyToken, async (req, res) => {
   try {
     const { title, description, subject } = req.body;
 
+    // If no subject provided, use AI to suggest one
+    let finalSubject = subject;
+    if (!subject || subject.trim() === '') {
+      const aiSuggestion = await suggestSubject(title, description);
+      finalSubject = aiSuggestion || 'General';
+    }
+
     const newDoubt = new Doubt({
       title,
       description,
-      subject,
+      subject: finalSubject,
       postedBy: req.user.id
     });
 
@@ -83,4 +91,3 @@ router.delete('/:id', verifyToken, async (req, res) => {
 });
 
 module.exports = router;
-      

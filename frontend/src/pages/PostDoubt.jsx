@@ -9,6 +9,7 @@ function PostDoubt() {
     subject: ''
   });
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -18,11 +19,14 @@ function PostDoubt() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSubmitting(true);
     try {
       const res = await API.post('/doubts', formData);
       navigate(`/doubts/${res.data.doubt._id}`);
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to post doubt');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -53,15 +57,19 @@ function PostDoubt() {
             required
             className="w-full px-4 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
-          <input
-            type="text"
-            name="subject"
-            placeholder="Subject (e.g., DSA, DBMS)"
-            value={formData.subject}
-            onChange={handleChange}
-            required
-            className="w-full px-4 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+          <div>
+            <input
+              type="text"
+              name="subject"
+              placeholder="Subject (optional — leave blank for AI to suggest)"
+              value={formData.subject}
+              onChange={handleChange}
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <p className="text-xs text-gray-400 mt-1">
+              ✨ Leave blank and our AI will auto-suggest a subject based on your doubt
+            </p>
+          </div>
           <textarea
             name="description"
             placeholder="Describe your doubt in detail..."
@@ -72,9 +80,10 @@ function PostDoubt() {
           />
           <button
             type="submit"
-            className="w-full bg-blue-500 hover:bg-blue-600 text-white font-medium py-2.5 rounded-md transition"
+            disabled={submitting}
+            className="w-full bg-blue-500 hover:bg-blue-600 disabled:bg-blue-300 text-white font-medium py-2.5 rounded-md transition"
           >
-            Post Doubt
+            {submitting ? 'Posting...' : 'Post Doubt'}
           </button>
         </form>
       </div>
