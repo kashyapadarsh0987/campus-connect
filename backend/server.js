@@ -6,6 +6,7 @@ const authRoutes = require('./routes/authRoutes');
 const doubtRoutes = require('./routes/doubtRoutes');
 const answerRoutes = require('./routes/answerRoutes');
 const noteRoutes = require('./routes/noteRoutes');
+const placementRoutes = require('./routes/placementRoutes');
 
 const app = express();
 
@@ -16,6 +17,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/doubts', doubtRoutes);
 app.use('/api/answers', answerRoutes);
 app.use('/api/notes', noteRoutes);
+app.use('/api/placements', placementRoutes);
 
 // Test route
 app.get('/', (req, res) => {
