@@ -21,6 +21,7 @@ function Navbar() {
         <Link to="/doubts" className="hover:text-blue-400 transition">Doubts</Link>
         <Link to="/post-doubt" className="hover:text-blue-400 transition">Ask Doubt</Link>
         <Link to="/notes" className="hover:text-blue-400 transition">Notes</Link>
+        <Link to="/placements" className="hover:text-blue-400 transition">Placements</Link>
 
         {token ? (
           <>

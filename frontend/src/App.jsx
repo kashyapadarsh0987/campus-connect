@@ -6,6 +6,8 @@ import Doubts from './pages/Doubts';
 import DoubtDetail from './pages/DoubtDetail';
 import PostDoubt from './pages/PostDoubt';
 import Notes from './pages/Notes';
+import Placements from './pages/Placements';
+import PostPlacement from './pages/PostPlacement';
 
 function Home() {
   return (
@@ -30,6 +32,8 @@ function App() {
         <Route path="/doubts/:id" element={<DoubtDetail />} />
         <Route path="/post-doubt" element={<PostDoubt />} />
         <Route path="/notes" element={<Notes />} />
+        <Route path="/placements" element={<Placements />} />
+        <Route path="/post-placement" element={<PostPlacement />} />
       </Routes>
     </BrowserRouter>
   );
