@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Login from './pages/Login';
@@ -21,6 +22,12 @@ function Home() {
 }
 
 function App() {
+  // Wake up the backend (Render free tier sleeps after inactivity)
+  useEffect(() => {
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+    fetch(apiUrl.replace(/\/api$/, '/')).catch(() => {});
+  }, []);
+
   return (
     <BrowserRouter>
       <Navbar />
