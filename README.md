@@ -3,7 +3,6 @@
 A full-stack web platform where students can ask doubts, share notes, and explore placement opportunities, all in one place.
 
 **Live Demo:** [campus-connect-zeta-five.vercel.app](https://campus-connect-zeta-five.vercel.app)
-**Backend API:** [campus-connect-56l2.onrender.com](https://campus-connect-56l2.onrender.com)
 
 ---
 
