@@ -1,16 +1,9 @@
 const express = require('express');
 const Doubt = require('../models/doubt');
 const jwt = require('jsonwebtoken');
-const { suggestSubject } = require('../config/gemini');
+const { suggestSubject, keywordSubject } = require('../config/groq');
 
 const router = express.Router();
-
-// Gemini ko max time dene ke liye helper (time khatam to null return karta hai)
-const withTimeout = (promise, ms) =>
-  Promise.race([
-    promise,
-    new Promise((resolve) => setTimeout(() => resolve(null), ms)),
-  ]);
 
 const verifyToken = (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -32,12 +25,22 @@ const verifyToken = (req, res, next) => {
 router.post('/', verifyToken, async (req, res) => {
   try {
     const { title, description, subject } = req.body;
+    const needsAI = !subject || subject.trim() === '';
 
-    // If no subject provided, use AI to suggest one (max 8 seconds)
     let finalSubject = subject;
-    if (!subject || subject.trim() === '') {
-      const aiSuggestion = await withTimeout(suggestSubject(title, description), 8000);
-      finalSubject = aiSuggestion || 'General';
+    let aiPromise = null;
+    let aiAnswered = false;
+
+    if (needsAI) {
+      // AI ko max 3 second do
+      aiPromise = suggestSubject(title, description).catch(() => null);
+      const quick = await Promise.race([
+        aiPromise,
+        new Promise((resolve) => setTimeout(() => resolve(null), 3000)),
+      ]);
+      aiAnswered = Boolean(quick);
+      // AI nahi aaya to keyword matcher, wo bhi na ho to hi General
+      finalSubject = quick || keywordSubject(title, description) || 'General';
     }
 
     const newDoubt = new Doubt({
@@ -49,6 +52,17 @@ router.post('/', verifyToken, async (req, res) => {
 
     await newDoubt.save();
     res.status(201).json({ message: 'Doubt posted successfully', doubt: newDoubt });
+
+    // AI 3 second me nahi aaya tha, to uska jawab aane par subject update karo
+    if (needsAI && !aiAnswered) {
+      aiPromise
+        .then((aiSubject) => {
+          if (aiSubject) {
+            return Doubt.findByIdAndUpdate(newDoubt._id, { subject: aiSubject });
+          }
+        })
+        .catch((err) => console.error('AI subject update failed:', err.message));
+    }
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
