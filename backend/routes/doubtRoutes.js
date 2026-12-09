@@ -5,7 +5,13 @@ const { suggestSubject } = require('../config/gemini');
 
 const router = express.Router();
 
-// Middleware to verify JWT token
+// Gemini ko max time dene ke liye helper (time khatam to null return karta hai)
+const withTimeout = (promise, ms) =>
+  Promise.race([
+    promise,
+    new Promise((resolve) => setTimeout(() => resolve(null), ms)),
+  ]);
+
 const verifyToken = (req, res, next) => {
   const authHeader = req.headers.authorization;
   if (!authHeader) {
@@ -27,10 +33,10 @@ router.post('/', verifyToken, async (req, res) => {
   try {
     const { title, description, subject } = req.body;
 
-    // If no subject provided, use AI to suggest one
+    // If no subject provided, use AI to suggest one (max 8 seconds)
     let finalSubject = subject;
     if (!subject || subject.trim() === '') {
-      const aiSuggestion = await suggestSubject(title, description);
+      const aiSuggestion = await withTimeout(suggestSubject(title, description), 8000);
       finalSubject = aiSuggestion || 'General';
     }
 
