@@ -16,7 +16,7 @@ const RULES = [
   ['Computer Networks', ['computer network', 'tcp', 'udp', 'ip address', 'http', 'https', 'dns', 'osi', 'router', 'subnet', 'routing', 'protocol']],
   ['Control Systems', ['control system', 'transfer function', 'step response', 'pid', 'laplace', 'bode', 'root locus', 'feedback', 'stability']],
   ['Web Development', ['html', 'css', 'javascript', 'react', 'node', 'express', 'frontend', 'backend', 'api', 'django', 'flask']],
-  ['Programming', ['python', 'java', 'pointer', 'oop', 'object oriented', 'inheritance', 'polymorphism', 'c++']],
+  ['Programming', ['python', 'java', 'pointer', 'oop', 'object oriented', 'inheritance', 'polymorphism']],
   ['Mathematics', ['calculus', 'matrix', 'integral', 'derivative', 'probability', 'statistics', 'linear algebra', 'differential', 'algebra', 'trigonometry']],
   ['Physics', ['physics', 'newton', 'quantum', 'optics', 'thermodynamics', 'electromagnetic', 'waves']],
   ['Electronics', ['transistor', 'diode', 'amplifier', 'op-amp', 'circuit', 'digital electronics', 'logic gate', 'flip flop']],
