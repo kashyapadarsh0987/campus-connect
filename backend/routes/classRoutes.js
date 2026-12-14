@@ -101,6 +101,82 @@ router.post('/join', requireAuth, requireRole('student'), async (req, res) => {
   res.json({ message: `You joined ${classroom.name}`, class: classSummary(classroom) });
 });
 
+// GET /api/classes/dashboard - everything the teacher dashboard shows:
+// the teacher's classes with attendance figures, totals and recent sessions.
+// (Admins see every class.) Must stay above the /:id route.
+router.get('/dashboard', requireAuth, requireRole('teacher', 'admin'), async (req, res) => {
+  const filter = req.user.role === 'admin' ? {} : { teacher: req.user.id };
+  const classes = await Classroom.find(filter).populate('teacher', 'name').sort({ createdAt: -1 });
+  const classIds = classes.map((c) => c._id);
+  const allStudentIds = [...new Set(classes.flatMap((c) => c.students.map((s) => s.toString())))];
+
+  const [sessionStats, recent, enrolled] = await Promise.all([
+    AttendanceSession.aggregate([
+      { $match: { classroom: { $in: classIds } } },
+      { $sort: { startedAt: -1 } },
+      {
+        $group: {
+          _id: '$classroom',
+          sessions: { $sum: 1 },
+          closedSessions: { $sum: { $cond: [{ $eq: ['$status', 'closed'] }, 1, 0] } },
+          presentMarks: { $sum: { $cond: [{ $eq: ['$status', 'closed'] }, { $size: '$records' }, 0] } },
+          lastSessionAt: { $first: '$startedAt' },
+          openSessionId: { $max: { $cond: [{ $eq: ['$status', 'open'] }, '$_id', null] } }
+        }
+      }
+    ]),
+    AttendanceSession.find({ classroom: { $in: classIds } }).sort({ startedAt: -1 }).limit(8).lean(),
+    FaceProfile.find({ student: { $in: allStudentIds } }).select('student').lean()
+  ]);
+
+  const statsByClass = new Map(sessionStats.map((s) => [s._id.toString(), s]));
+  const enrolledIds = new Set(enrolled.map((p) => p.student.toString()));
+  const classById = new Map(classes.map((c) => [c._id.toString(), c]));
+
+  const classRows = classes.map((c) => {
+    const s = statsByClass.get(c._id.toString()) || { sessions: 0, closedSessions: 0, presentMarks: 0 };
+    const size = c.students.length;
+    // Average share of the class marked present in finished sessions,
+    // using today's class size (students who joined late lower it a little).
+    const possible = s.closedSessions * size;
+    return {
+      ...classSummary(c),
+      joinCode: c.joinCode,
+      faceEnrolledCount: c.students.filter((id) => enrolledIds.has(id.toString())).length,
+      sessionCount: s.sessions,
+      lastSessionAt: s.lastSessionAt || null,
+      openSessionId: s.openSessionId || null,
+      averageAttendance: possible ? Math.round((s.presentMarks / possible) * 1000) / 10 : null
+    };
+  });
+
+  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const sessionsThisWeek = await AttendanceSession.countDocuments({ classroom: { $in: classIds }, startedAt: { $gte: weekAgo } });
+
+  res.json({
+    totals: {
+      classes: classes.length,
+      students: allStudentIds.length,
+      faceEnrolled: allStudentIds.filter((id) => enrolledIds.has(id)).length,
+      sessions: sessionStats.reduce((sum, s) => sum + s.sessions, 0),
+      sessionsThisWeek
+    },
+    classes: classRows,
+    recentSessions: recent.map((s) => {
+      const c = classById.get(s.classroom.toString());
+      return {
+        id: s._id,
+        classId: s.classroom,
+        className: c ? c.name : '',
+        startedAt: s.startedAt,
+        status: s.status,
+        presentCount: s.records.length,
+        classSize: c ? c.students.length : 0
+      };
+    })
+  });
+});
+
 // GET /api/classes/:id - class details and roster, for its teacher
 router.get('/:id', requireAuth, requireRole('teacher', 'admin'), async (req, res) => {
   const classroom = await loadClassForTeacher(req, res, req.params.id);

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import API from '../api/axios';
+import { getUser, homeFor } from '../lib/auth';
 
 const shortDate = (d) =>
   new Date(d).toLocaleString(undefined, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -38,7 +39,7 @@ function AttendanceReport() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
-      <Link to="/classes" className="text-sm text-blue-500 hover:underline">← Classes</Link>
+      <Link to={homeFor(getUser()?.role)} className="text-sm text-blue-500 hover:underline">← Dashboard</Link>
       <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">{report?.class.name || 'Attendance report'}</h1>

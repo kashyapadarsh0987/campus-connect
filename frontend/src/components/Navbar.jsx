@@ -1,47 +1,87 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { clearSession, getToken, getUser, loginFor } from '../lib/auth';
+
+const LINKS = {
+  guest: [
+    ['/doubts', 'Doubts'],
+    ['/post-doubt', 'Ask Doubt'],
+    ['/notes', 'Notes'],
+    ['/placements', 'Placements']
+  ],
+  student: [
+    ['/doubts', 'Doubts'],
+    ['/post-doubt', 'Ask Doubt'],
+    ['/notes', 'Notes'],
+    ['/placements', 'Placements'],
+    ['/classes', 'Classes'],
+    ['/face-enroll', 'Face ID']
+  ],
+  teacher: [
+    ['/teacher', 'Dashboard'],
+    ['/doubts', 'Doubts'],
+    ['/notes', 'Notes'],
+    ['/placements', 'Placements']
+  ],
+  admin: [
+    ['/admin', 'Dashboard'],
+    ['/admin/users', 'Users'],
+    ['/doubts', 'Doubts'],
+    ['/notes', 'Notes'],
+    ['/placements', 'Placements']
+  ]
+};
+
+const BADGES = {
+  teacher: 'bg-green-500 text-gray-900',
+  admin: 'bg-yellow-500 text-gray-900'
+};
 
 function Navbar() {
   const navigate = useNavigate();
-  const token = localStorage.getItem('token');
-  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  useLocation(); // re-read the session on every page change
+  const [, setVersion] = useState(0);
+
+  // Re-render when someone signs in or out (see lib/auth.js)
+  useEffect(() => {
+    const refresh = () => setVersion((v) => v + 1);
+    window.addEventListener('auth-change', refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener('auth-change', refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, []);
+
+  const token = getToken();
+  const user = getUser();
+  const signedIn = Boolean(token && user);
+  const links = LINKS[signedIn ? user.role : 'guest'] || LINKS.student;
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    navigate('/login');
+    const role = user?.role;
+    clearSession();
+    navigate(loginFor(role));
   };
 
   return (
-    <nav className="flex justify-between items-center px-8 py-4 bg-gray-900 text-white shadow-md">
+    <nav className="flex flex-wrap justify-between items-center gap-4 px-8 py-4 bg-gray-900 text-white shadow-md">
       <Link to="/" className="text-xl font-bold text-white hover:text-blue-400 transition">
         Campus Connect
       </Link>
 
-      <div className="flex items-center gap-6">
-        <Link to="/doubts" className="hover:text-blue-400 transition">Doubts</Link>
-        <Link to="/post-doubt" className="hover:text-blue-400 transition">Ask Doubt</Link>
-        <Link to="/notes" className="hover:text-blue-400 transition">Notes</Link>
-        <Link to="/placements" className="hover:text-blue-400 transition">Placements</Link>
-        {token && <Link to="/classes" className="hover:text-blue-400 transition">Classes</Link>}
-        {token && user?.role === 'student' && (
-          <Link to="/face-enroll" className="hover:text-blue-400 transition">Face ID</Link>
-        )}
-        {token && user?.role === 'admin' && (
-          <Link to="/admin/users" className="hover:text-blue-400 transition">Users</Link>
-        )}
+      <div className="flex flex-wrap items-center gap-6">
+        {links.map(([to, label]) => (
+          <Link key={to} to={to} className="hover:text-blue-400 transition">{label}</Link>
+        ))}
 
-        {token ? (
+        {signedIn ? (
           <>
             <span className="text-gray-300 flex items-center gap-2">
-              Hi, {user?.name}
-              {user?.role === 'teacher' && (
-                <span className="bg-green-500 text-gray-900 text-xs font-bold px-2 py-0.5 rounded-full">
-                  TEACHER
-                </span>
-              )}
-              {user?.role === 'admin' && (
-                <span className="bg-yellow-500 text-gray-900 text-xs font-bold px-2 py-0.5 rounded-full">
-                  ADMIN
+              Hi, {user.name}
+              {BADGES[user.role] && (
+                <span className={`${BADGES[user.role]} text-xs font-bold px-2 py-0.5 rounded-full uppercase`}>
+                  {user.role}
                 </span>
               )}
             </span>

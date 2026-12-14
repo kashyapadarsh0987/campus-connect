@@ -4,8 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node utils/faceMatch.test.js && node utils/attendanceReport.test.js",
-    "set-role": "node scripts/setRole.js"
+    "test": "node utils/faceMatch.test.js && node utils/attendanceReport.test.js && node utils/portals.test.js",
+    "set-role": "node scripts/setRole.js",
+    "create-user": "node scripts/createUser.js"
   },
   "keywords": [],
   "author": "",

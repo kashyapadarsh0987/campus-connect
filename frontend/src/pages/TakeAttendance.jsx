@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import API from '../api/axios';
+import { getUser, homeFor } from '../lib/auth';
 import {
   loadFaceModels,
   detectAllWithDescriptors,
@@ -193,7 +194,7 @@ function TakeAttendance() {
     try {
       pauseCamera();
       await API.delete(`/attendance/sessions/${sessionIdRef.current}`);
-      navigate('/classes');
+      navigate(homeFor(getUser()?.role));
     } catch (err) {
       setError(err.response?.data?.message || 'Could not discard the session');
     }
@@ -369,7 +370,7 @@ function TakeAttendance() {
     <div className="max-w-6xl mx-auto px-4 py-8">
       <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
         <div>
-          <Link to="/classes" className="text-sm text-blue-500 hover:underline">← Classes</Link>
+          <Link to={homeFor(getUser()?.role)} className="text-sm text-blue-500 hover:underline">← Dashboard</Link>
           <h1 className="text-2xl font-bold text-gray-800">{session?.class.name || 'Attendance'}</h1>
           {session && (
             <p className="text-sm text-gray-600">Started {new Date(session.startedAt).toLocaleString()}</p>
