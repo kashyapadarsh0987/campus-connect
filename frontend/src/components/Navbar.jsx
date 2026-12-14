@@ -22,11 +22,23 @@ function Navbar() {
         <Link to="/post-doubt" className="hover:text-blue-400 transition">Ask Doubt</Link>
         <Link to="/notes" className="hover:text-blue-400 transition">Notes</Link>
         <Link to="/placements" className="hover:text-blue-400 transition">Placements</Link>
+        {token && <Link to="/classes" className="hover:text-blue-400 transition">Classes</Link>}
+        {token && user?.role === 'student' && (
+          <Link to="/face-enroll" className="hover:text-blue-400 transition">Face ID</Link>
+        )}
+        {token && user?.role === 'admin' && (
+          <Link to="/admin/users" className="hover:text-blue-400 transition">Users</Link>
+        )}
 
         {token ? (
           <>
             <span className="text-gray-300 flex items-center gap-2">
               Hi, {user?.name}
+              {user?.role === 'teacher' && (
+                <span className="bg-green-500 text-gray-900 text-xs font-bold px-2 py-0.5 rounded-full">
+                  TEACHER
+                </span>
+              )}
               {user?.role === 'admin' && (
                 <span className="bg-yellow-500 text-gray-900 text-xs font-bold px-2 py-0.5 rounded-full">
                   ADMIN
