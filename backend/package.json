@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node utils/faceMatch.test.js && node utils/attendanceReport.test.js",
+    "set-role": "node scripts/setRole.js"
   },
   "keywords": [],
   "author": "",

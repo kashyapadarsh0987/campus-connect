@@ -9,6 +9,12 @@ import PostDoubt from './pages/PostDoubt';
 import Notes from './pages/Notes';
 import Placements from './pages/Placements';
 import PostPlacement from './pages/PostPlacement';
+import ProtectedRoute from './components/ProtectedRoute';
+import FaceEnroll from './pages/FaceEnroll';
+import Classes from './pages/Classes';
+import TakeAttendance from './pages/TakeAttendance';
+import AttendanceReport from './pages/AttendanceReport';
+import ManageRoles from './pages/ManageRoles';
 
 function Home() {
   return (
@@ -41,6 +47,11 @@ function App() {
         <Route path="/notes" element={<Notes />} />
         <Route path="/placements" element={<Placements />} />
         <Route path="/post-placement" element={<PostPlacement />} />
+        <Route path="/classes" element={<ProtectedRoute><Classes /></ProtectedRoute>} />
+        <Route path="/classes/:id/attendance" element={<ProtectedRoute><TakeAttendance /></ProtectedRoute>} />
+        <Route path="/classes/:id/report" element={<ProtectedRoute><AttendanceReport /></ProtectedRoute>} />
+        <Route path="/face-enroll" element={<ProtectedRoute><FaceEnroll /></ProtectedRoute>} />
+        <Route path="/admin/users" element={<ProtectedRoute><ManageRoles /></ProtectedRoute>} />
       </Routes>
     </BrowserRouter>
   );

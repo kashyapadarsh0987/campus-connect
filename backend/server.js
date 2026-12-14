@@ -7,17 +7,26 @@ const doubtRoutes = require('./routes/doubtRoutes');
 const answerRoutes = require('./routes/answerRoutes');
 const noteRoutes = require('./routes/noteRoutes');
 const placementRoutes = require('./routes/placementRoutes');
+const faceRoutes = require('./routes/faceRoutes');
+const classRoutes = require('./routes/classRoutes');
+const attendanceRoutes = require('./routes/attendanceRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
 
 // Middleware
 app.use(cors());
-app.use(express.json());
+// Face data is sent as numbers, so allow a slightly larger JSON body
+app.use(express.json({ limit: '1mb' }));
 app.use('/api/auth', authRoutes);
 app.use('/api/doubts', doubtRoutes);
 app.use('/api/answers', answerRoutes);
 app.use('/api/notes', noteRoutes);
 app.use('/api/placements', placementRoutes);
+app.use('/api/face', faceRoutes);
+app.use('/api/classes', classRoutes);
+app.use('/api/attendance', attendanceRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Test route
 app.get('/', (req, res) => {
