@@ -1,6 +1,11 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import API from '../api/axios';
+import AuthLayout from '../components/AuthLayout';
+import { isValidEmail } from '../utils/validators';
+
+const inputClass =
+  'w-full px-4 py-3 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition';
 
 function Login() {
   const [formData, setFormData] = useState({
@@ -9,7 +14,10 @@ function Login() {
   });
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const notice = location.state?.notice || '';
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -18,64 +26,117 @@ function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    if (!isValidEmail(formData.email)) {
+      setError('Please enter a valid email address (like name@example.com).');
+      return;
+    }
+
+    setLoading(true);
     try {
       const res = await API.post('/auth/login', formData);
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('user', JSON.stringify(res.data.user));
       navigate('/');
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed');
+      const data = err.response?.data;
+
+      // Email verify nahi hua: verify page par bhejo (backend naya code bhej chuka hai)
+      if (data?.needsVerification) {
+        navigate('/verify-email', {
+          state: { email: data.email || formData.email.trim(), emailSent: true }
+        });
+        return;
+      }
+
+      setError(data?.message || 'Login failed. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="flex items-center justify-center min-h-[80vh] bg-gray-50 px-4">
-      <div className="w-full max-w-md bg-white p-8 rounded-xl shadow-md">
-        <h2 className="text-2xl font-bold text-gray-800 mb-6 text-center">Welcome Back</h2>
-        {error && (
-          <p className="bg-red-50 text-red-600 text-sm p-3 rounded-md mb-4">{error}</p>
-        )}
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Login to continue to Campus Connect."
+      footer={
+        <>
+          Don't have an account?{' '}
+          <Link to="/register" className="font-semibold text-indigo-600 hover:underline">
+            Create one
+          </Link>
+        </>
+      }
+    >
+      {notice && (
+        <p className="bg-green-50 border border-green-200 text-green-700 text-sm p-3 rounded-lg mb-5">
+          {notice}
+        </p>
+      )}
+      {error && (
+        <p className="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-lg mb-5">
+          {error}
+        </p>
+      )}
+
+      <form onSubmit={handleSubmit} noValidate autoComplete="off" className="space-y-5">
+        <div>
+          <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1.5">
+            Email
+          </label>
           <input
+            id="email"
             type="email"
             name="email"
-            placeholder="Email"
+            placeholder="name@example.com"
             value={formData.email}
             onChange={handleChange}
+            autoComplete="off"
             required
-            className="w-full px-4 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={inputClass}
           />
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label htmlFor="password" className="text-sm font-medium text-slate-700">
+              Password
+            </label>
+            <Link to="/forgot-password" className="text-sm font-medium text-indigo-600 hover:underline">
+              Forgot password?
+            </Link>
+          </div>
           <div className="relative">
             <input
+              id="password"
               type={showPassword ? 'text' : 'password'}
               name="password"
-              placeholder="Password"
+              placeholder="Enter your password"
               value={formData.password}
               onChange={handleChange}
+              autoComplete="new-password"
               required
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 pr-16"
+              className={`${inputClass} pr-16`}
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-blue-500 font-medium"
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-indigo-600 hover:text-indigo-700"
             >
               {showPassword ? 'Hide' : 'Show'}
             </button>
           </div>
-          <button
-            type="submit"
-            className="w-full bg-blue-500 hover:bg-blue-600 text-white font-medium py-2.5 rounded-md transition"
-          >
-            Login
-          </button>
-        </form>
-        <p className="text-sm text-gray-600 mt-4 text-center">
-          Don't have an account?{' '}
-          <Link to="/register" className="text-blue-500 hover:underline">Register</Link>
-        </p>
-      </div>
-    </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-lg shadow-sm transition"
+        >
+          {loading ? 'Signing in...' : 'Login'}
+        </button>
+      </form>
+    </AuthLayout>
   );
 }
 
