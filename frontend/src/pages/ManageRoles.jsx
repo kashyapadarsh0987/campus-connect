@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import API from '../api/axios';
 
 const ROLES = ['student', 'teacher', 'admin'];
@@ -28,7 +29,7 @@ function ManageRoles() {
     try {
       const res = await API.patch(`/admin/users/${user.id}/role`, { role });
       setUsers((prev) => prev.map((u) => (u.id === user.id ? res.data : u)));
-      setMessage(`${res.data.name} is now a ${res.data.role}. They should log out and back in to see the change.`);
+      setMessage(`${res.data.name} is now a ${res.data.role}. From now on they sign in on the ${res.data.role} login page.`);
     } catch (err) {
       setError(err.response?.data?.message || 'Could not change the role');
     }
@@ -46,7 +47,12 @@ function ManageRoles() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">Manage users</h1>
+      <Link to="/admin" className="text-sm text-blue-500 hover:underline">← Dashboard</Link>
+      <h1 className="text-2xl font-bold text-gray-800 mb-2">Manage users</h1>
+      <p className="text-sm text-gray-600 mb-6">
+        Changing someone's role also changes which login page they use: students on Login, teachers on Teacher login, admins on Admin login.
+        To add a new teacher or admin, use the form on the <Link to="/admin" className="text-blue-500 hover:underline">dashboard</Link>.
+      </p>
       {error && <p className="bg-red-50 text-red-600 text-sm p-3 rounded-md mb-4">{error}</p>}
       {message && <p className="bg-green-50 text-green-700 text-sm p-3 rounded-md mb-4">{message}</p>}
 
