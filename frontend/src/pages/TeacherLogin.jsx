@@ -1,18 +1,35 @@
 import { Link } from 'react-router-dom';
+import AuthLayout from '../components/AuthLayout';
 import LoginForm from '../components/LoginForm';
+
+const points = [
+  'Create classes and share join codes',
+  'Take attendance with the camera',
+  'Download attendance reports',
+];
 
 function TeacherLogin() {
   return (
-    <LoginForm portal="teacher" title="Teacher sign in" subtitle="Manage your classes, attendance and reports">
-      <p className="text-sm text-gray-500 mt-4 text-center">
-        Teacher accounts are created by your college admin. If you don't have one, ask them.
-      </p>
-      <p className="text-sm text-gray-500 mt-4 pt-4 border-t border-gray-100 text-center">
-        <Link to="/login" className="text-blue-500 hover:underline">Student login</Link>
-        {' · '}
-        <Link to="/admin/login" className="text-gray-800 hover:underline">Admin login</Link>
-      </p>
-    </LoginForm>
+    <AuthLayout
+      heading={<>Teacher sign in</>}
+      tagline="Everything for your classes in one dashboard."
+      points={points}
+      title="Teacher login"
+      subtitle="Sign in with the teacher account your college admin gave you."
+      footer={
+        <>
+          <Link to="/login" className="font-semibold text-indigo-600 hover:underline">
+            Student login
+          </Link>
+          {' · '}
+          <Link to="/admin/login" className="font-semibold text-amber-700 hover:underline">
+            Admin login
+          </Link>
+        </>
+      }
+    >
+      <LoginForm portal="teacher" />
+    </AuthLayout>
   );
 }
 

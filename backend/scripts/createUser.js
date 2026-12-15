@@ -9,7 +9,7 @@ const readline = require('readline');
 const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const User = require('../models/user');
-const { normalizeEmail, validateStaffAccount } = require('../utils/accounts');
+const { normalizeEmail, emailMatcher, validateStaffAccount } = require('../utils/accounts');
 
 const [role, email, ...nameParts] = process.argv.slice(2);
 const name = nameParts.join(' ').trim();
@@ -37,7 +37,8 @@ const askHidden = (question) => new Promise((resolve) => {
 });
 
 (async () => {
-  const password = await askHidden('Password (at least 8 characters): ');
+  console.log('Password: at least 8 characters, with a capital letter, a number and a symbol.');
+  const password = await askHidden('Password: ');
   const again = await askHidden('Type the password again: ');
   if (password !== again) {
     console.log('The passwords do not match. Nothing was created.');
@@ -51,7 +52,7 @@ const askHidden = (question) => new Promise((resolve) => {
 
   await mongoose.connect(process.env.MONGO_URI);
   const cleanEmail = normalizeEmail(email);
-  const existing = await User.findOne({ email: { $in: [email, cleanEmail] } });
+  const existing = await User.findOne({ email: emailMatcher(cleanEmail) });
   if (existing) {
     console.log(`An account with ${existing.email} already exists (role: ${existing.role}).`);
     console.log(`To change its role instead, run: node scripts/setRole.js ${existing.email} ${role}`);
@@ -60,7 +61,8 @@ const askHidden = (question) => new Promise((resolve) => {
       name,
       email: cleanEmail,
       password: await bcrypt.hash(password, 10),
-      role
+      role,
+      emailVerified: true
     });
     const loginPage = role === 'admin' ? '/admin/login' : '/teacher/login';
     console.log(`Created ${user.role} account for ${user.name} <${user.email}>. Sign in at ${loginPage}.`);

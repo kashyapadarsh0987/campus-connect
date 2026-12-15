@@ -1,6 +1,18 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import API from '../api/axios';
+import AuthLayout from '../components/AuthLayout';
+import { isValidEmail } from '../utils/validators';
+
+const inputClass =
+  'w-full px-4 py-3 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition';
+
+const passwordRules = [
+  { label: 'At least 8 characters', test: (p) => p.length >= 8 },
+  { label: 'One uppercase letter', test: (p) => /[A-Z]/.test(p) },
+  { label: 'One number', test: (p) => /[0-9]/.test(p) },
+  { label: 'One special character (!@#$% etc.)', test: (p) => /[!@#$%^&*(),.?":{}|<>]/.test(p) },
+];
 
 function Register() {
   const [formData, setFormData] = useState({
@@ -10,6 +22,7 @@ function Register() {
   });
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -33,82 +46,181 @@ function Register() {
     e.preventDefault();
     setError('');
 
+    if (formData.name.trim().length < 2) {
+      setError('Please enter your full name.');
+      return;
+    }
+
+    if (!isValidEmail(formData.email)) {
+      setError('Please enter a valid email address (like name@example.com).');
+      return;
+    }
+
     const passwordError = validatePassword(formData.password);
     if (passwordError) {
       setError(passwordError);
       return;
     }
 
+    setLoading(true);
     try {
-      await API.post('/auth/register', formData);
-      navigate('/login');
+      const res = await API.post('/auth/register', {
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        password: formData.password
+      });
+
+      // Register ke baad email verify karne ka page
+      navigate('/verify-email', {
+        state: {
+          email: res.data.email || formData.email.trim(),
+          emailSent: res.data.emailSent !== false
+        }
+      });
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed');
+      const data = err.response?.data;
+
+      // Pehle register hua tha par verify nahi kiya: verify page par bhejo
+      if (data?.needsVerification) {
+        navigate('/verify-email', {
+          state: {
+            email: data.email || formData.email.trim(),
+            emailSent: false,
+            info: 'This email is registered but not verified yet. Tap "Resend code" to get a new code.'
+          }
+        });
+        return;
+      }
+
+      setError(data?.message || 'Registration failed. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="flex items-center justify-center min-h-[80vh] bg-gray-50 px-4">
-      <div className="w-full max-w-md bg-white p-8 rounded-xl shadow-md">
-        <h2 className="text-2xl font-bold text-gray-800 mb-6 text-center">Create Account</h2>
-        {error && (
-          <p className="bg-red-50 text-red-600 text-sm p-3 rounded-md mb-4">{error}</p>
-        )}
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <AuthLayout
+      title="Create your account"
+      subtitle="Join Campus Connect and start learning together."
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link to="/login" className="font-semibold text-indigo-600 hover:underline">
+            Login
+          </Link>
+        </>
+      }
+    >
+      {error && (
+        <p className="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-lg mb-5">
+          {error}
+        </p>
+      )}
+
+      <form onSubmit={handleSubmit} noValidate autoComplete="off" className="space-y-5">
+        <div>
+          <label htmlFor="name" className="block text-sm font-medium text-slate-700 mb-1.5">
+            Full name
+          </label>
           <input
+            id="name"
             type="text"
             name="name"
-            placeholder="Full Name"
+            placeholder="Your full name"
             value={formData.name}
             onChange={handleChange}
+            autoComplete="off"
             required
-            className="w-full px-4 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={inputClass}
           />
+        </div>
+
+        <div>
+          <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1.5">
+            Email
+          </label>
           <input
+            id="email"
             type="email"
             name="email"
-            placeholder="Email"
+            placeholder="name@example.com"
             value={formData.email}
             onChange={handleChange}
+            autoComplete="off"
             required
-            className="w-full px-4 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={inputClass}
           />
-          <div>
-            <div className="relative">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                name="password"
-                placeholder="Password"
-                value={formData.password}
-                onChange={handleChange}
-                required
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 pr-16"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-blue-500 font-medium"
-              >
-                {showPassword ? 'Hide' : 'Show'}
-              </button>
-            </div>
-            <p className="text-xs text-gray-400 mt-1">
-              Min 8 characters, 1 uppercase letter, 1 number, 1 special character
-            </p>
+          <p className="mt-1.5 text-xs text-slate-500">
+            We will send a 6 digit code to this email to verify it.
+          </p>
+        </div>
+
+        <div>
+          <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-1.5">
+            Password
+          </label>
+          <div className="relative">
+            <input
+              id="password"
+              type={showPassword ? 'text' : 'password'}
+              name="password"
+              placeholder="Create a strong password"
+              value={formData.password}
+              onChange={handleChange}
+              autoComplete="new-password"
+              required
+              className={`${inputClass} pr-16`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-indigo-600 hover:text-indigo-700"
+            >
+              {showPassword ? 'Hide' : 'Show'}
+            </button>
           </div>
-          <button
-            type="submit"
-            className="w-full bg-blue-500 hover:bg-blue-600 text-white font-medium py-2.5 rounded-md transition"
-          >
-            Register
-          </button>
-        </form>
-        <p className="text-sm text-gray-600 mt-4 text-center">
-          Already have an account?{' '}
-          <Link to="/login" className="text-blue-500 hover:underline">Login</Link>
-        </p>
-      </div>
-    </div>
+
+          <ul className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
+            {passwordRules.map((rule) => {
+              const ok = rule.test(formData.password);
+              return (
+                <li
+                  key={rule.label}
+                  className={`flex items-center gap-2 text-xs ${
+                    ok ? 'text-green-600' : 'text-slate-400'
+                  }`}
+                >
+                  <span
+                    className={`h-4 w-4 rounded-full flex items-center justify-center ${
+                      ok ? 'bg-green-100' : 'bg-slate-100'
+                    }`}
+                  >
+                    {ok && (
+                      <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
+                        <path
+                          fillRule="evenodd"
+                          d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 011.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    )}
+                  </span>
+                  {rule.label}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-lg shadow-sm transition"
+        >
+          {loading ? 'Creating account...' : 'Create account'}
+        </button>
+      </form>
+    </AuthLayout>
   );
 }
 

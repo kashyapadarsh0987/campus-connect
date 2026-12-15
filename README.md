@@ -94,12 +94,13 @@ Each role signs in on its own page and lands on its own dashboard:
 
 | Role | Login page | Lands on | Gets there by |
 |------|------------|----------|---------------|
-| Student | `/login` | Home, Classes, Face ID | Signing up on `/register` |
+| Student | `/login` | Home dashboard, Classes, Face ID | Signing up on `/register` and verifying the email code |
 | Teacher | `/teacher/login` | `/teacher` dashboard | An admin creates the account, or changes a user's role |
 | Admin | `/admin/login` | `/admin` dashboard | Another admin, or the command line (first admin) |
 
 - An account can only sign in on the login page for its role. A student who tries the teacher or admin login is turned away (the server checks this, not just the page), and is pointed to the right login.
 - Open sign-up only ever makes student accounts. Teacher and admin accounts are never self-registered.
+- Forgot password works on every login page.
 - Every teacher and admin API checks the account's current role in the database on each request, so typing a page address or calling the API directly does not get a student in.
 
 **Teacher dashboard** (`/teacher`): totals for your classes, a warning for any attendance session still open, create a class and copy its join code, per-class student count, face-enrolled count, sessions and average attendance, buttons for Take attendance, Students (roster, face status, remove a student) and Report (with CSV download), recent sessions, and shortcuts to Notes and Doubts.
@@ -114,7 +115,7 @@ Open sign-up only makes students, so make the first admin from the command line.
 node scripts/createUser.js admin you@college.edu "Your Name"
 ```
 
-It asks for the password twice without showing it. Then sign in at `/admin/login` and add teachers from the dashboard. You can also make an existing account an admin with `node scripts/setRole.js you@college.edu admin`.
+It asks for the password twice without showing it (8 or more characters, with a capital letter, a number and a symbol, the same rule as student sign-up). Accounts made this way or on the admin dashboard need no email code. Then sign in at `/admin/login` and add teachers from the dashboard. You can also make an existing account an admin with `node scripts/setRole.js you@college.edu admin`.
 
 ## Face attendance
 

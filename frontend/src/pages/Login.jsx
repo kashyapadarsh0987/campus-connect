@@ -1,20 +1,34 @@
 import { Link } from 'react-router-dom';
+import AuthLayout from '../components/AuthLayout';
 import LoginForm from '../components/LoginForm';
 
+// Student login. Teachers and admins have their own login pages.
 function Login() {
   return (
-    <LoginForm portal="student" title="Welcome Back" subtitle="Sign in to your student account">
-      <p className="text-sm text-gray-600 mt-4 text-center">
-        Don't have an account?{' '}
-        <Link to="/register" className="text-blue-500 hover:underline">Register</Link>
-      </p>
-      <p className="text-sm text-gray-500 mt-4 pt-4 border-t border-gray-100 text-center">
-        Staff?{' '}
-        <Link to="/teacher/login" className="text-green-600 hover:underline">Teacher login</Link>
-        {' · '}
-        <Link to="/admin/login" className="text-gray-800 hover:underline">Admin login</Link>
-      </p>
-    </LoginForm>
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Login to continue to Campus Connect."
+      footer={
+        <>
+          Don't have an account?{' '}
+          <Link to="/register" className="font-semibold text-indigo-600 hover:underline">
+            Create one
+          </Link>
+          <p className="mt-3">
+            Staff?{' '}
+            <Link to="/teacher/login" className="font-semibold text-teal-700 hover:underline">
+              Teacher login
+            </Link>
+            {' · '}
+            <Link to="/admin/login" className="font-semibold text-amber-700 hover:underline">
+              Admin login
+            </Link>
+          </p>
+        </>
+      }
+    >
+      <LoginForm portal="student" />
+    </AuthLayout>
   );
 }
 

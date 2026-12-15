@@ -6,7 +6,7 @@ const Classroom = require('../models/classroom');
 const AttendanceSession = require('../models/attendanceSession');
 const FaceProfile = require('../models/faceProfile');
 const { requireAuth, requireRole } = require('../middleware/auth');
-const { normalizeEmail, validateStaffAccount } = require('../utils/accounts');
+const { normalizeEmail, emailMatcher, validateStaffAccount } = require('../utils/accounts');
 
 const router = express.Router();
 const ROLES = ['student', 'teacher', 'admin'];
@@ -52,7 +52,7 @@ router.post('/users', async (req, res) => {
     return res.status(400).json({ message: problem });
   }
   const cleanEmail = normalizeEmail(email);
-  const existing = await User.findOne({ email: cleanEmail });
+  const existing = await User.findOne({ email: emailMatcher(cleanEmail) });
   if (existing) {
     return res.status(400).json({ message: 'An account with this email already exists. Change its role in the user list instead.' });
   }
@@ -60,8 +60,10 @@ router.post('/users', async (req, res) => {
     const user = await User.create({
       name: String(name).trim(),
       email: cleanEmail,
-      password: await bcrypt.hash(String(password), 10),
-      role
+      password: await bcrypt.hash(password, 10),
+      role,
+      // The admin vouches for this address, so no email code is needed
+      emailVerified: true
     });
     res.status(201).json({ id: user._id, name: user.name, email: user.email, role: user.role });
   } catch (error) {
