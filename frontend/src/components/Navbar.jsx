@@ -41,22 +41,22 @@ function readUser() {
   }
 }
 
-function RoleBadge({ role }) {
-  if (role === 'admin') {
-    return (
-      <span className="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
-        ADMIN
-      </span>
-    );
-  }
-  if (role === 'teacher') {
-    return (
-      <span className="bg-teal-100 text-teal-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
-        TEACHER
-      </span>
-    );
-  }
-  return null;
+// Label and colours for each role, so everyone can see who is signed in
+const ROLE_STYLES = {
+  student: { label: 'Student', className: 'bg-indigo-100 text-indigo-700' },
+  teacher: { label: 'Teacher', className: 'bg-teal-100 text-teal-800' },
+  admin: { label: 'Admin', className: 'bg-amber-100 text-amber-800' },
+};
+
+function RoleBadge({ role, className = '' }) {
+  const style = ROLE_STYLES[role] || ROLE_STYLES.student;
+  return (
+    <span
+      className={`shrink-0 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${style.className} ${className}`}
+    >
+      {style.label}
+    </span>
+  );
 }
 
 function Navbar() {
@@ -143,6 +143,7 @@ function Navbar() {
               <span className="h-9 w-9 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center">
                 {initial}
               </span>
+              <RoleBadge role={role} className="hidden sm:inline-block" />
               <svg className="h-4 w-4 text-slate-500" viewBox="0 0 20 20" fill="currentColor">
                 <path
                   fillRule="evenodd"
@@ -156,12 +157,18 @@ function Navbar() {
               <div className="absolute right-0 mt-2 w-64 rounded-xl bg-white border border-slate-200 shadow-lg overflow-hidden">
                 <div className="px-4 py-3 border-b border-slate-100">
                   <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                    <span className="truncate">{user?.name || 'Student'}</span>
-                    <RoleBadge role={user?.role} />
+                    <span className="truncate">{user?.name || 'User'}</span>
+                    <RoleBadge role={role} />
                   </p>
                   {user?.email && (
                     <p className="mt-0.5 text-xs text-slate-500 truncate">{user.email}</p>
                   )}
+                  <p className="mt-2 text-xs text-slate-500">
+                    Signed in as{' '}
+                    <span className="font-semibold text-slate-700">
+                      {(ROLE_STYLES[role] || ROLE_STYLES.student).label}
+                    </span>
+                  </p>
                 </div>
                 {isStaff && (
                   <Link
