@@ -9,7 +9,8 @@
     "prebuild": "node scripts/copy-face-models.mjs",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node src/lib/liveness.test.js"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

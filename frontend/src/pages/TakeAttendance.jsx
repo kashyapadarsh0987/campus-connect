@@ -4,13 +4,15 @@ import API from '../api/axios';
 import { getUser, homeFor } from '../lib/auth';
 import {
   loadFaceModels,
-  detectAllWithDescriptors,
+  detectAllFast,
+  computeDescriptor,
   descriptorToArray,
   averageEyeAspectRatio,
   startCamera,
   stopCamera,
   listCameras
 } from '../lib/faceApi';
+import { createBlinkState, updateBlink, resetBlink } from '../lib/liveness';
 
 // How long a face may vanish before we forget it
 const TRACK_TIMEOUT_MS = 2000;
@@ -18,23 +20,7 @@ const TRACK_TIMEOUT_MS = 2000;
 const RETRY_IDENTIFY_MS = 2000;
 // Recognised faces are checked again in case two people crossed paths
 const REVERIFY_MS = 5000;
-// Blink detection relative to the widest the eyes have been seen open
-const EYE_CLOSED_RATIO = 0.7;
-const EYE_OPEN_RATIO = 0.88;
-const MIN_FRAMES_BEFORE_BLINK = 3;
-
 let nextTrackId = 1;
-
-function updateBlink(track, ear) {
-  track.frames += 1;
-  track.maxEar = Math.max(track.maxEar, ear);
-  if (track.frames < MIN_FRAMES_BEFORE_BLINK) return;
-  if (ear < track.maxEar * EYE_CLOSED_RATIO) {
-    track.eyesClosedSeen = true;
-  } else if (track.eyesClosedSeen && ear > track.maxEar * EYE_OPEN_RATIO) {
-    track.blinked = true;
-  }
-}
 
 // Match this frame's faces to the faces we were already following.
 function updateTracks(tracks, faces, now) {
@@ -48,7 +34,7 @@ function updateTracks(tracks, faces, now) {
     for (const id of unclaimed) {
       const t = tracks.get(id);
       const d = Math.hypot(t.cx - cx, t.cy - cy);
-      if (d < bestDist && d < box.width * 0.6) {
+      if (d < bestDist && d < box.width) {
         best = t;
         bestDist = d;
       }
@@ -56,11 +42,10 @@ function updateTracks(tracks, faces, now) {
     if (!best) {
       best = {
         id: nextTrackId++,
-        frames: 0,
-        maxEar: 0,
-        eyesClosedSeen: false,
+        blink: createBlinkState(),
         blinked: false,
         studentId: null,
+        lastStudentId: null,
         name: null,
         distance: null,
         lastIdentifiedAt: 0,
@@ -74,8 +59,8 @@ function updateTracks(tracks, faces, now) {
     best.cy = cy;
     best.box = box;
     best.lastSeen = now;
-    best.descriptor = face.descriptor;
-    updateBlink(best, averageEyeAspectRatio(face.landmarks));
+    best.landmarks = face.landmarks;
+    best.blinked = updateBlink(best.blink, averageEyeAspectRatio(face.landmarks), now);
   }
   for (const [id, t] of tracks) {
     if (now - t.lastSeen > TRACK_TIMEOUT_MS) tracks.delete(id);
@@ -100,7 +85,7 @@ function drawOverlay(canvas, video, tracks, marked, requireBlink) {
       label = `${t.name} ✓`;
     } else if (t.studentId) {
       color = '#f59e0b';
-      label = requireBlink && !t.blinked ? `${t.name} (blink)` : t.name;
+      label = requireBlink && !t.blinked ? `${t.name}: please blink` : t.name;
     } else if (t.unknown) {
       color = '#9ca3af';
       label = 'Not recognised';
@@ -224,39 +209,39 @@ function TakeAttendance() {
     }
   };
 
-  const identifyTracks = async (now) => {
-    if (identifyingRef.current) return;
-    const due = [...tracksRef.current.values()].filter((t) =>
-      t.studentId
-        ? now - t.lastIdentifiedAt > REVERIFY_MS
-        : now - t.lastIdentifiedAt > (t.unknown ? RETRY_IDENTIFY_MS : 0)
-    );
-    if (due.length === 0) return;
+  // Faces seen in this frame that need checking (only those, so the face crop
+  // matches the landmarks)
+  const dueForIdentify = (now) =>
+    [...tracksRef.current.values()].filter((t) => {
+      if (t.lastSeen !== now) return false;
+      if (t.studentId) return now - t.lastIdentifiedAt > REVERIFY_MS;
+      return now - t.lastIdentifiedAt > (t.unknown ? RETRY_IDENTIFY_MS : 0);
+    });
 
+  // Sends face descriptors to the server; runs alongside the camera loop.
+  const identifyTracks = async (due) => {
     identifyingRef.current = true;
     try {
       const res = await API.post(`/attendance/sessions/${sessionIdRef.current}/identify`, {
-        descriptors: due.map((t) => descriptorToArray(t.descriptor))
+        descriptors: due.map(({ descriptor }) => descriptor)
       });
       const stamp = Date.now();
       res.data.matches.forEach((match, i) => {
-        const t = due[i];
+        const t = due[i].track;
         t.lastIdentifiedAt = stamp;
         if (match) {
-          if (t.studentId && t.studentId !== match.studentId) {
+          if (t.lastStudentId && t.lastStudentId !== match.studentId) {
             // A different person is now in this box; start the blink check again
+            resetBlink(t.blink);
             t.blinked = false;
-            t.eyesClosedSeen = false;
           }
           t.studentId = match.studentId;
+          t.lastStudentId = match.studentId;
           t.name = match.name;
           t.distance = match.distance;
           t.unknown = false;
         } else {
-          if (t.studentId) {
-            t.blinked = false;
-            t.eyesClosedSeen = false;
-          }
+          // Keep any blink already seen: one unclear frame is not a new person
           t.studentId = null;
           t.name = null;
           t.unknown = true;
@@ -274,11 +259,21 @@ function TakeAttendance() {
     while (runningRef.current) {
       try {
         if (video.readyState >= 2) {
-          const faces = await detectAllWithDescriptors(video, 0.5);
+          // Faces and eye landmarks only, every frame, so blinks are not missed
+          const faces = await detectAllFast(video);
           const now = Date.now();
           updateTracks(tracksRef.current, faces, now);
           setFacesInView(faces.length);
-          identifyTracks(now); // not awaited, so the video keeps tracking
+
+          // The slower face-recognition step runs only for faces that need it
+          if (!identifyingRef.current) {
+            const due = [];
+            for (const track of dueForIdentify(now)) {
+              const descriptor = await computeDescriptor(video, track.landmarks);
+              if (descriptor) due.push({ track, descriptor: descriptorToArray(descriptor) });
+            }
+            if (due.length > 0) identifyTracks(due); // not awaited, so the video keeps tracking
+          }
 
           for (const t of tracksRef.current.values()) {
             const ready = t.studentId && (t.blinked || !requireBlinkRef.current);
@@ -289,7 +284,8 @@ function TakeAttendance() {
       } catch (err) {
         console.error('Face detection error', err);
       }
-      await new Promise((r) => setTimeout(r, 120));
+      // Yield to the browser briefly; detection itself sets the pace
+      await new Promise((r) => setTimeout(r, 15));
     }
   };
 
@@ -337,8 +333,8 @@ function TakeAttendance() {
         // Forget this student on screen so the camera can mark them again if they are really here
         for (const t of tracksRef.current.values()) {
           if (t.studentId === student.id) {
+            resetBlink(t.blink);
             t.blinked = false;
-            t.eyesClosedSeen = false;
           }
         }
         setPresent(student.id, false);
@@ -449,6 +445,12 @@ function TakeAttendance() {
               <input type="checkbox" checked={requireBlink} onChange={(e) => setRequireBlink(e.target.checked)} />
               Require a blink before marking (blocks printed photos)
             </label>
+            {requireBlink && cameraOn && (
+              <p className="w-full text-xs text-gray-600">
+                Ask each student to look at the camera and blink slowly, closing their eyes for about half a second.
+                A name in orange means they were recognised and the camera is waiting for that blink.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-3 gap-3 mt-4">
