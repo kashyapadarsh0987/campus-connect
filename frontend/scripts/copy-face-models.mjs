@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const source = join(root, 'node_modules', '@vladmandic', 'face-api', 'model');
 const target = join(root, 'public', 'models');
-const NEEDED = ['ssd_mobilenetv1_model', 'face_landmark_68_model', 'face_recognition_model'];
+const NEEDED = ['ssd_mobilenetv1_model', 'tiny_face_detector_model', 'face_landmark_68_model', 'face_recognition_model'];
 
 if (!existsSync(source)) {
   console.warn('[face-models] @vladmandic/face-api is not installed; run npm install first.');

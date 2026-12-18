@@ -13,6 +13,7 @@ export function loadFaceModels() {
       await faceapi.tf.ready();
       await Promise.all([
         faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
+        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
         faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
         faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
       ]);
@@ -34,6 +35,22 @@ export function detectAllWithDescriptors(input, minConfidence) {
     .detectAllFaces(input, detectorOptions(minConfidence))
     .withFaceLandmarks()
     .withFaceDescriptors();
+}
+
+// Fast detection for the live attendance camera: faces and landmarks only,
+// no descriptors. Fast enough (several frames a second) to catch a blink.
+export function detectAllFast(input) {
+  return faceapi
+    .detectAllFaces(input, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.4 }))
+    .withFaceLandmarks();
+}
+
+// Descriptor for one face already found by detectAllFast, aligned the same
+// way face-api does it for enrollment.
+export async function computeDescriptor(input, landmarks) {
+  const [faceCanvas] = await faceapi.extractFaces(input, [landmarks.align(null, { useDlibAlignment: true })]);
+  if (!faceCanvas) return null;
+  return faceapi.nets.faceRecognitionNet.computeFaceDescriptor(faceCanvas);
 }
 
 // Round to keep request bodies small; 6 decimals keeps matching accuracy.
